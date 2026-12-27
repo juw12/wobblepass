@@ -1,4 +1,4 @@
-const CACHE = 'tumpuk-1';
+const CACHE = 'tumpuk-2';
 const FILES = ['./', 'styles.css', 'planck.min.js', 'items.js', 'game.js', 'font.woff2', 'icon-192.png', 'manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
