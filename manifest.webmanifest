@@ -1,6 +1,6 @@
 {
-  "name": "Tumpuk",
-  "short_name": "Tumpuk",
+  "name": "Wobblepass",
+  "short_name": "Wobblepass",
   "description": "Pass the tower, don't drop it.",
   "start_url": "./",
   "scope": "./",

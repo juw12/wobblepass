@@ -2,7 +2,7 @@
   'use strict';
 
   const { World, Vec2, Polygon, Edge } = window.planck;
-  const ITEMS = window.TumpukItems;
+  const ITEMS = window.WobblepassItems;
   const INK = '#1d2b2a';
   const CM = 0.1; // one centimetre in physics units
   const TABLE_HALF = 15;
@@ -11,8 +11,8 @@
   const EASY_TURNS = 3; // no round objects before this turn
   const FLOOR = 17;
   const STEP = 1 / 120;
-  const SITE = 'https://juw12.github.io/tumpuk/';
-  const COUNTER = 'https://github.com/juw12/tumpuk/releases/download/counters/';
+  const SITE = 'https://juw12.github.io/wobblepass/';
+  const COUNTER = 'https://github.com/juw12/wobblepass/releases/download/counters/';
 
   const $ = (selector) => document.querySelector(selector);
   const canvas = $('#stage');
@@ -45,7 +45,7 @@
       sendResult: 'Send the replay', picture: 'Save picture', again: 'New tower', replay: 'Watch again',
       soloOver: 'Down it goes', best: (n) => `Your best: ${n}`,
       objects: 'objects', height: 'cm high',
-      shareTurn: (n, what, h) => `Tumpuk, turn ${n}: I put the ${what} on the tower (${h} cm). Your turn, don't drop it.`,
+      shareTurn: (n, what, h) => `Wobblepass, turn ${n}: I put the ${what} on the tower (${h} cm). Your turn, don't drop it.`,
       shareOver: (who, what, n) => `${who} knocked over our tower with the ${what}, after ${n} ${n === 1 ? 'object' : 'objects'}. Watch it fall:`,
       helpTitle: 'How to play',
       help: ['Pick one of two objects and drop it on the tower.', 'If everything stays on the table, send the link on.', 'In a group chat, the first reply counts.', 'If anything falls off, you lose. Everyone can watch it happen.'],
@@ -75,7 +75,7 @@
       sendResult: 'Kirim tayangan ulang', picture: 'Simpan gambar', again: 'Menara baru', replay: 'Lihat lagi',
       soloOver: 'Jatuh juga', best: (n) => `Rekor kamu: ${n}`,
       objects: 'benda', height: 'cm tinggi',
-      shareTurn: (n, what, h) => `Tumpuk, giliran ${n}: aku menaruh ${what} di menara (${h} cm). Giliran kamu, jangan sampai jatuh.`,
+      shareTurn: (n, what, h) => `Wobblepass, giliran ${n}: aku menaruh ${what} di menara (${h} cm). Giliran kamu, jangan sampai jatuh.`,
       shareOver: (who, what, n) => `${who} menjatuhkan menara kita gara-gara ${what}, setelah ${n} benda. Lihat jatuhnya:`,
       helpTitle: 'Cara main',
       help: ['Pilih satu dari dua benda, lalu jatuhkan ke menara.', 'Kalau semua tetap di meja, kirim linknya.', 'Di grup chat, balasan pertama yang dihitung.', 'Kalau ada yang jatuh, kamu kalah. Semua orang bisa menontonnya.'],
@@ -90,7 +90,8 @@
   const store = {
     get(key, fallback) {
       try {
-        const value = localStorage.getItem(`tumpuk:${key}`);
+        // The second key is from the game's first name, so running towers go on.
+        const value = localStorage.getItem(`wobblepass:${key}`) ?? localStorage.getItem(`tumpuk:${key}`);
         return value === null ? fallback : JSON.parse(value);
       } catch {
         return fallback;
@@ -98,7 +99,7 @@
     },
     set(key, value) {
       try {
-        localStorage.setItem(`tumpuk:${key}`, JSON.stringify(value));
+        localStorage.setItem(`wobblepass:${key}`, JSON.stringify(value));
       } catch { /* nothing can be kept; the game still works */ }
     },
   };
@@ -837,13 +838,13 @@
     pen.font = '600 44px Bricolage, sans-serif';
     pen.fillText(`${t('blame', itemName(last.item))} ${t('tower', game.turns.length - 1, heightText(standingTop()))}.`, 540, 225);
     pen.font = '700 34px Bricolage, sans-serif';
-    pen.fillText('juw12.github.io/tumpuk', 540, 1318);
+    pen.fillText('juw12.github.io/wobblepass', 540, 1318);
     return card;
   }
 
   function savePicture() {
     picture().toBlob(async (blob) => {
-      const file = new File([blob], 'tumpuk.png', { type: 'image/png' });
+      const file = new File([blob], 'wobblepass.png', { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         try {
           await navigator.share({ files: [file] });
@@ -852,7 +853,7 @@
           if (error.name === 'AbortError') return;
         }
       }
-      const link = element('a', { href: URL.createObjectURL(blob), download: 'tumpuk.png' });
+      const link = element('a', { href: URL.createObjectURL(blob), download: 'wobblepass.png' });
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 5000);
     });
@@ -974,7 +975,7 @@
   addEventListener('resize', resize);
   addEventListener('hashchange', open);
 
-  window.tumpuk = {
+  window.wobblepass = {
     encode, decode, choices, build, advance, addBody, towerTop, poseOf, bottomExtent,
     state: () => ({ game, phase, held, bodies: bodies.map(poseOf), view }),
     picture,

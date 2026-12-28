@@ -1,4 +1,4 @@
-const CACHE = 'tumpuk-2';
+const CACHE = 'wobblepass-2';
 const FILES = ['./', 'styles.css', 'planck.min.js', 'items.js', 'game.js', 'font.woff2', 'icon-192.png', 'manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -9,7 +9,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((key) => key.startsWith('tumpuk-') && key !== CACHE).map((key) => caches.delete(key)),
+        keys.filter((key) => key.startsWith('wobblepass-') && key !== CACHE).map((key) => caches.delete(key)),
       ))
       .then(() => self.clients.claim()),
   );

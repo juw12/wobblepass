@@ -2,7 +2,7 @@
 import sys, time
 from playwright.sync_api import sync_playwright
 JS = """([seeds, noise]) => {
-  const T = window.tumpuk, out = [];
+  const T = window.wobblepass, out = [];
   let r = 12345; const rnd = () => (r = (r * 1103515245 + 12345) % 2147483648) / 2147483648;
   const gauss = () => (rnd()+rnd()+rnd()+rnd()-2)*1.7;
   let longest = 0;

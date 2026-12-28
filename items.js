@@ -262,5 +262,5 @@
     },
   ];
 
-  window.TumpukItems = ITEMS;
+  window.WobblepassItems = ITEMS;
 })();

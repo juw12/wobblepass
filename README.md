@@ -1,10 +1,10 @@
-# Tumpuk
+# Wobblepass
 
 A tower you pass around a group chat. Put one object on top, send the link, and the next friend adds theirs. Whoever knocks it over loses.
 
-**Play:** https://juw12.github.io/tumpuk/ (English and Bahasa Indonesia, any phone or computer, no account)
+**Play:** https://juw12.github.io/wobblepass/ (English and Bahasa Indonesia, any phone or computer, no account)
 
-![Tumpuk](og.png)
+![Wobblepass](og.png)
 
 - You choose one of two objects. The other one goes to the next player.
 - The whole tower travels inside the link, so there is no server and nothing to sign up for.

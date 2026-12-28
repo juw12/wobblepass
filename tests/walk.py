@@ -9,16 +9,16 @@ def phone(b, locale="en-US", w=390, h=844):
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
     return pg
-state = lambda pg: pg.evaluate("window.tumpuk.state()")
+state = lambda pg: pg.evaluate("window.wobblepass.state()")
 def drag(pg, cm):
     s = state(pg)["view"]["scale"]
     pg.mouse.move(195, 300); pg.mouse.down(); pg.mouse.move(195 + cm*s, 300, steps=5); pg.mouse.up()
 def safe(pg):
-    code = pg.evaluate("window.tumpuk.state().game.turns.length ? window.tumpuk.encode(window.tumpuk.state().game) : null")
+    code = pg.evaluate("window.wobblepass.state().game.turns.length ? window.wobblepass.encode(window.wobblepass.state().game) : null")
     if not code: return 0, 0
     if "brain" not in globals():
         globals()["brain"] = pg.context.browser.new_page(); brain.goto(BASE + "#x"); brain.wait_for_timeout(300)
-    return brain.evaluate("""(code) => { const T = window.tumpuk; const g = T.decode(code); let best = [0, 0], low = -1e9;
+    return brain.evaluate("""(code) => { const T = window.wobblepass; const g = T.decode(code); let best = [0, 0], low = -1e9;
       for (const [n, item] of T.choices(g).entries()) for (const x of [-7,-3.5,0,3.5,7]) { T.build(g);
         const z = T.dropNow({item, player:0, x, a:0, y:T.towerTop()-1.2-T.bottomExtent(item,0)});
         if (!z.fallen && T.towerTop() > low) { low = T.towerTop(); best = [x, n]; } } return best; }""", code)
@@ -90,7 +90,7 @@ with sync_playwright() as p:
     o.evaluate("""() => { document.querySelector('.tools').remove(); document.querySelector('#panel').innerHTML = '<div style="font:800 68px/0.98 Bricolage;letter-spacing:-.045em">Pass the tower. Don\\'t drop it.</div>'; }"""); o.wait_for_timeout(300); o.screenshot(path=r"og.png")
     for size in (192, 512):
         data = o.evaluate("""(size) => { const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'); x.fillStyle = '#f5b83d'; x.fillRect(0,0,size,size); const k = size/42; x.lineCap = x.lineJoin = 'round';
-          for (const [i,px,py,a] of [[5,21,29.5,0],[0,21.5,18.500,-.12]]) { x.setTransform(k,0,0,k,px*k,py*k); x.rotate(a); window.TumpukItems[i].draw(x); }
+          for (const [i,px,py,a] of [[5,21,29.5,0],[0,21.5,18.500,-.12]]) { x.setTransform(k,0,0,k,px*k,py*k); x.rotate(a); window.WobblepassItems[i].draw(x); }
           return c.toDataURL('image/png').split(',')[1]; }""", size)
         import base64; open(r"icon-%d.png" % size, "wb").write(base64.b64decode(data))
     print("errors", errs)
