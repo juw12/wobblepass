@@ -17,7 +17,7 @@ jobs:
       - run: |
           count() { gh api "repos/$REPO/releases/tags/counters" -q ".assets[] | select(.name == \"$1.txt\") | .download_count"; }
           started=$(( $(count started) - BASE_STARTED )); joined=$(( $(count joined) - BASE_JOINED )); finished=$(( $(count finished) - BASE_FINISHED ))
-          rate=$(awk -v j="$joined" -v s="$started" 'BEGIN { printf "%.2f", s > 0 ? j / s : 0 }')
+          rate=$(awk -v j="$joined" -v s="$started" 'BEGIN { printf "%.2f", (s > 0 ? j / s : 0) }')
           if [ "$started" -lt 50 ]; then verdict="Too few towers to judge. Nobody has really seen the game yet."
           elif awk -v r="$rate" 'BEGIN { exit !(r > 1) }'; then verdict="It spreads. Add paid object packs."
           elif awk -v r="$rate" 'BEGIN { exit !(r < 0.5) }'; then verdict="It does not spread. Change the game or stop."
