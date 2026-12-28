@@ -9,6 +9,8 @@ A tower you pass around a group chat. Put one object on top, send the link, and 
 - You choose one of two objects. The other one goes to the next player.
 - The whole tower travels inside the link, so there is no server and nothing to sign up for.
 - When it falls, everyone can watch the replay.
+- The first player sets a deal: what the loser has to do.
+- Nobody answers? Mochi the cat takes a turn. You can also play a whole game against Mochi.
 - One phone can be handed round, and there is a practice mode.
 
 The page counts how many towers are started, joined and finished, through the download counters of the `counters` release. No names and no towers are sent.

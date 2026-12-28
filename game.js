@@ -52,6 +52,13 @@
       privacy: 'The tower and the names travel inside the link. No account. The game only counts how many towers are started, joined and finished.',
       close: 'Got it', support: 'Like it? Buy the maker a coffee', broken: 'This link is incomplete. Ask for it again, or start your own tower.',
       left_: 'Turn left', right_: 'Turn right',
+      dealTitle: 'What does the loser do?', dealOwn: 'Or make up your own', dealGo: 'Use this', dealNone: 'Nothing, just play',
+      deals: ['buys the coffee', 'sends a voice note, singing', 'changes their profile picture for a day'],
+      deal: (what) => `The deal: whoever knocks it over ${what}.`,
+      playCat: 'Play Mochi the cat', thinking: 'Mochi is thinking...', catDone: 'Mochi kept it standing', catNext: 'Your turn again, or send it to the others.',
+      noReply: 'No reply? Let Mochi play', nudge: 'Remind them',
+      won: 'You beat Mochi', lost: 'Mochi wins', againCat: 'Play again',
+      shareNudge: (n, h) => `Our tower is still waiting: ${n} ${n === 1 ? 'object' : 'objects'}, ${h} cm. Who dares to go next?`,
     },
     id: {
       title: 'Oper menaranya. Jangan sampai jatuh.',
@@ -82,6 +89,13 @@
       privacy: 'Menara dan nama pemain disimpan di dalam link. Tanpa akun. Game ini hanya menghitung berapa menara dimulai, diikuti dan selesai.',
       close: 'Oke', support: 'Suka? Traktir pembuatnya kopi', broken: 'Link ini tidak lengkap. Minta lagi, atau mulai menara sendiri.',
       left_: 'Putar kiri', right_: 'Putar kanan',
+      dealTitle: 'Yang kalah harus apa?', dealOwn: 'Atau bikin sendiri', dealGo: 'Pakai ini', dealNone: 'Tidak usah, main saja',
+      deals: ['traktir kopi', 'kirim voice note nyanyi', 'ganti foto profil sehari'],
+      deal: (what) => `Perjanjiannya: yang menjatuhkan ${what}.`,
+      playCat: 'Lawan Mochi si kucing', thinking: 'Mochi lagi mikir...', catDone: 'Mochi berhasil', catNext: 'Giliran kamu lagi, atau kirim ke yang lain.',
+      noReply: 'Tidak dibalas? Biar Mochi yang main', nudge: 'Ingatkan mereka',
+      won: 'Kamu menang lawan Mochi', lost: 'Mochi menang', againCat: 'Main lagi',
+      shareNudge: (n, h) => `Menara kita masih menunggu: ${n} benda, ${h} cm. Siapa berani lanjut?`,
     },
   };
 
@@ -116,7 +130,7 @@
 
   // turns: {item, player, x, y, a}; when over, the last turn is the drop that knocked it over.
   function encode(game) {
-    const bytes = [1];
+    const bytes = [2];
     const u16 = (value) => bytes.push((value >> 8) & 255, value & 255);
     u16(game.seed >>> 16);
     u16(game.seed & 65535);
@@ -125,6 +139,8 @@
       const text = new TextEncoder().encode(name);
       bytes.push(text.length, ...text);
     });
+    const deal = new TextEncoder().encode(game.deal || '');
+    bytes.push(deal.length, ...deal);
     bytes.push(game.turns.length);
     game.turns.forEach((turn) => {
       bytes.push(turn.item, turn.player);
@@ -146,22 +162,25 @@
       const u8 = () => bytes[at++];
       const u16 = () => (u8() << 8) | u8();
       const i16 = () => (u16() << 16) >> 16;
-      if (u8() !== 1) return null;
+      const format = u8();
+      if (format !== 1 && format !== 2) return null;
       const seed = ((u16() << 16) | u16()) >>> 0;
       const hold = u8();
       const over = u8() === 1;
-      const names = Array.from({ length: u8() }, () => {
+      const words = () => {
         const size = u8();
-        const name = new TextDecoder().decode(new Uint8Array(bytes.slice(at, at + size)));
+        const text = new TextDecoder().decode(new Uint8Array(bytes.slice(at, at + size)));
         at += size;
-        return name;
-      });
+        return text;
+      };
+      const names = Array.from({ length: u8() }, words);
+      const deal = format === 2 ? words() : '';
       const turns = Array.from({ length: u8() }, () => ({
         item: u8(), player: u8(), x: i16() / 100, y: i16() / 100, a: i16() / 10000,
       }));
       const valid = at === bytes.length && turns.length && (hold === 255 || ITEMS[hold])
         && turns.every((turn) => ITEMS[turn.item] && names[turn.player]);
-      return valid ? { seed, hold: hold === 255 ? null : hold, over, names, turns } : null;
+      return valid ? { seed, hold: hold === 255 ? null : hold, over, names, deal, turns } : null;
     } catch {
       return null;
     }
@@ -264,14 +283,16 @@
   const heightText = (top) => String(Math.round(-top));
 
   function advance(seconds) {
-    for (let time = 0; time < seconds; time += STEP) {
+    const step = thinking ? 1 / 60 : STEP; // coarser when the cat only imagines a move
+    const patience = thinking ? 2.5 : 9;
+    for (let time = 0; time < seconds; time += step) {
       if (gentle && !fallen) {
         // Set down like by a hand, not thrown from the top of the tower.
         const speed = gentle.getLinearVelocity();
         if (speed.y > SET_DOWN) gentle.setLinearVelocity(new Vec2(speed.x, SET_DOWN));
       }
-      world.step(STEP, 10, 10);
-      simTime += STEP;
+      world.step(step, thinking ? 6 : 10, thinking ? 4 : 10);
+      simTime += step;
       if (!onSettle) continue;
       if (!fallen && bodies.some(({ body }) => body.getPosition().y / CM > 1.5)) {
         fallen = true;
@@ -280,8 +301,8 @@
       }
       const calm = bodies.every(({ body }) => !body.isAwake()
         || (body.getLinearVelocity().length() < 0.03 && Math.abs(body.getAngularVelocity()) < 0.05));
-      quiet = calm ? quiet + STEP : 0;
-      const done = fallen ? (quiet > 0.4 || simTime > 3.5) : (quiet > 0.7 || simTime > 9);
+      quiet = calm ? quiet + step : 0;
+      const done = fallen ? (quiet > 0.4 || simTime > 3.5) : (quiet > (thinking ? 0.25 : 0.7) || simTime > patience);
       if (done) {
         const finish = onSettle;
         onSettle = null;
@@ -294,6 +315,7 @@
   /* ---------- sound ---------- */
 
   let audio = null;
+  let thinking = false;
   let lastThud = 0;
 
   function wakeAudio() {
@@ -320,6 +342,7 @@
   }
 
   function thud(impulse) {
+    if (thinking) return;
     const now = performance.now();
     if (impulse < 0.6 || now - lastThud < 70) return;
     lastThud = now;
@@ -327,6 +350,7 @@
   }
 
   function thump() {
+    if (thinking) return;
     tone(90, 0.5, 0.35, 'sawtooth');
     if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
   }
@@ -426,7 +450,10 @@
 
   let game = null;
   let solo = false;
+  let cat = false; // a game against the cat, kept on this device
   let me = 0;
+  let base = ''; // the link this turn started from
+  const CAT = 'Mochi';
 
   function element(tag, attributes = {}, ...children) {
     const node = document.createElement(tag);
@@ -466,6 +493,7 @@
     game = null;
     held = null;
     solo = false;
+    cat = false;
     phase = 'home';
     history.replaceState(null, '', location.pathname + location.search);
     resetWorld();
@@ -483,12 +511,33 @@
         nameField(),
         button('main', t('start'), () => {
           const name = readName();
-          if (name) begin(name);
+          if (name) makeDeal(name);
+        }),
+        button('plain wide', t('playCat'), () => {
+          solo = true;
+          cat = true;
+          begin($('#name').value.trim() || store.get('name', '') || '-');
         }),
         button('link', t('practise'), () => {
           solo = true;
           begin(store.get('name', '') || '-');
         }),
+      );
+    });
+  }
+
+  function makeDeal(name) {
+    const go = (deal) => begin(name, deal);
+    screen(() => {
+      statusLine.textContent = '';
+      const own = element('input', { id: 'deal', maxlength: 45, enterkeyhint: 'go', autocomplete: 'off' });
+      const use = () => (own.value.trim() ? go(own.value.trim()) : own.focus());
+      own.addEventListener('keydown', (event) => { if (event.key === 'Enter') use(); });
+      sheet(
+        element('h2', {}, t('dealTitle')),
+        element('div', { class: 'deals' }, ...t('deals').map((deal, index) => button('plain', deal, () => go(`#${index}`)))),
+        element('label', {}, t('dealOwn'), element('div', { class: 'own' }, own, button('plain', t('dealGo'), use))),
+        button('link', t('dealNone'), () => go('')),
       );
     });
   }
@@ -512,12 +561,13 @@
     return name;
   }
 
-  function begin(name) {
+  function begin(name, deal = '') {
     wakeAudio();
     game = {
-      seed: crypto.getRandomValues(new Uint32Array(1))[0], hold: null, over: false, names: [name], turns: [],
+      seed: crypto.getRandomValues(new Uint32Array(1))[0], hold: null, over: false, names: [name], deal, turns: [],
     };
     me = 0;
+    base = '';
     build(game);
     choose();
   }
@@ -543,7 +593,7 @@
     const previous = game.turns.at(-1);
     screen(() => {
       statusLine.textContent = game.turns.length ? t('tower', game.turns.length, heightText(towerTop())) : '';
-      const leftover = !solo && game.hold !== null && previous && t('left', game.names[previous.player]);
+      const leftover = (!solo || cat) && game.hold !== null && previous && t('left', game.names[previous.player]);
       show(
         element('p', { class: 'hint' }, t(solo ? 'pickSolo' : 'pick')),
         element('div', { class: 'picks' }, ...pair.map((item, index) => element(
@@ -602,6 +652,67 @@
     });
   }
 
+  function catTurn() {
+    const mine = game;
+    me = seat(CAT);
+    phase = 'think';
+    screen(() => {
+      statusLine.textContent = t('thinking');
+      show();
+    });
+    const pair = choices(game);
+    const poses = bodies.map(poseOf);
+    const summit = poses.length ? poses.reduce((high, pose) => (topOf(pose) < topOf(high) ? pose : high)).x : 0;
+    const plans = pair.flatMap((item, index) => [-7, -3.5, 0, 3.5, 7].flatMap((x) => [0, Math.PI / 2]
+      .map((a) => ({ item, x, a, other: pair[1 - index] }))))
+      .sort(() => Math.random() - 0.5);
+    // Tried first (taken from the end): straight on top of the tower.
+    pair.forEach((item, index) => plans.push({ item, x: summit, a: 0, other: pair[1 - index] }));
+    let best = null;
+    let began = 0;
+    const think = () => {
+      if (game !== mine || phase !== 'think') return;
+      thinking = true;
+      began = began || performance.now();
+      const until = performance.now() + 40;
+      while (plans.length && performance.now() < until) {
+        const plan = plans.pop();
+        build(game);
+        const result = dropNow({ ...plan, player: me, y: towerTop() - GAP - bottomExtent(plan.item, plan.a) });
+        const top = result.fallen ? -1000 : towerTop() + Math.random() * 4;
+        if (!best || top > best.top) best = { ...plan, top };
+      }
+      build(game);
+      view.ready = true;
+      thinking = false;
+      const spent = performance.now() - began;
+      if (plans.length && spent < (best.top > -1000 ? 1500 : 4000)) {
+        setTimeout(think, 0);
+        return;
+      }
+      // A paw is not a steady hand.
+      const nerves = Math.min(1, game.turns.length / 14);
+      const shake = () => (Math.random() + Math.random() + Math.random() - 1.5) * nerves;
+      phase = 'aim';
+      held = {
+        item: best.item, player: me, x: best.x + shake() * 1.9, y: 0, a: best.a + shake() * 0.12, other: best.other,
+      };
+      setTimeout(() => {
+        if (game === mine && phase === 'aim') release();
+      }, 900);
+    };
+    setTimeout(think, 350);
+  }
+
+  function dropNow(move) {
+    bodies.forEach(({ body }) => body.setAwake(true));
+    addBody(move, true);
+    let result = null;
+    onSettle = (dropped) => { result = { fallen: dropped, bodies: bodies.map(poseOf) }; };
+    while (!result) advance(0.1);
+    return result;
+  }
+
   function release() {
     if (!held) return;
     turning = 0;
@@ -612,7 +723,7 @@
       item, player, x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, a: Math.round(a * 10000) / 10000, other,
     };
     held = null;
-    if (!solo) remember({ pending: move, names: game.names });
+    if (!solo) remember({ pending: move, names: game.names, from: base });
     fall(move);
   }
 
@@ -636,11 +747,20 @@
       game.hold = other;
       if (solo) {
         if (dropped) soloEnd();
-        else choose();
+        else if (cat && move.player === 0) catTurn();
+        else {
+          me = 0;
+          choose();
+        }
         return;
       }
       const hash = encode(game);
-      const known = remember({ pending: null, played: game.turns.length, hash, me });
+      const old = store.get(`g:${game.seed}`, {});
+      const byCat = game.names[move.player] === CAT;
+      const known = remember({
+        pending: null, done: { ...old.done, [base]: hash }, ...(byCat ? {} : { self: move.player }),
+      });
+      base = hash;
       history.replaceState(null, '', `#${hash}`);
       if (game.turns.length === 1) count('started');
       else if (!known.counted) count('joined');
@@ -649,7 +769,8 @@
         count('finished');
         ended();
       } else {
-        passOn('stands', 'next');
+        if (byCat) passOn('catDone', 'catNext');
+        else passOn('stands', 'next');
       }
     };
   }
@@ -661,7 +782,24 @@
     return old;
   }
 
+  function catEnd() {
+    const won = game.names[game.turns.at(-1).player] === CAT;
+    screen(() => {
+      statusLine.textContent = '';
+      sheet(
+        element('h2', {}, t(won ? 'won' : 'lost')),
+        element('p', {}, `${t('blame', itemName(game.turns.at(-1).item))} ${t('tower', game.turns.length - 1, heightText(standingTop()))}.`),
+        button('main', t('againCat'), () => begin(game.names[0])),
+        button('plain wide', t('start'), () => home()),
+      );
+    });
+  }
+
   function soloEnd() {
+    if (cat) {
+      catEnd();
+      return;
+    }
     const total = game.turns.length - 1;
     const best = Math.max(total, store.get('best', 0));
     store.set('best', best);
@@ -679,11 +817,17 @@
   const standingTop = () => Math.min(0, ...game.turns.slice(0, game.over ? -1 : undefined).map(topOf));
   const linkOf = () => `${location.hostname.endsWith('github.io') ? SITE : location.origin + location.pathname}#${encode(game)}`;
 
+  // A ready-made deal travels as a number, so everyone reads it in their own language.
+  const dealLine = () => t('deal', t('deals')[/^#\d$/.test(game.deal) ? Number(game.deal[1]) : -1] || game.deal);
+
+  let nudging = false;
   function shareText() {
     const last = game.turns.at(-1);
-    return game.over
-      ? t('shareOver', game.names[last.player], itemName(last.item), game.turns.length - 1)
-      : t('shareTurn', game.turns.length, itemName(latestItem()), heightText(standingTop()));
+    const height = heightText(standingTop());
+    let text = t('shareTurn', game.turns.length, itemName(latestItem()), height);
+    if (nudging || game.names[last.player] === CAT) text = t('shareNudge', game.turns.length, height);
+    if (game.over) text = t('shareOver', game.names[last.player], itemName(last.item), game.turns.length - 1);
+    return game.deal ? `${text}\n${dealLine()}` : text;
   }
 
   // Poses are saved in the order in which the objects were placed.
@@ -720,20 +864,27 @@
 
   function passOn(title, text) {
     phase = 'rest';
+    nudging = title === 'waiting';
+    const afterCat = game.names[game.turns.at(-1).player] === CAT;
+    const mine = () => {
+      me = store.get(`g:${game.seed}`, {}).self || 0;
+      choose();
+    };
     screen(() => {
       statusLine.textContent = t('tower', game.turns.length, heightText(standingTop()));
       sheet(
         element('h2', {}, t(title)),
         element('p', {}, t(text)),
-        button('main', t('send'), send),
+        afterCat ? button('main', t('take'), mine) : button('main', t(nudging ? 'nudge' : 'send'), send),
         shareRow(),
+        afterCat ? null : button('plain wide', t('noReply'), () => { wakeAudio(); catTurn(); }),
         button('link', t('here'), nextHere),
       );
     });
   }
 
   function nextHere() {
-    const others = game.names.filter((_, index) => index !== game.turns.at(-1).player);
+    const others = game.names.filter((name, index) => index !== game.turns.at(-1).player && name !== CAT);
     const take = (name) => {
       me = seat(name);
       choose();
@@ -761,7 +912,7 @@
       statusLine.textContent = t('tower', game.turns.length, heightText(standingTop()));
       sheet(
         element('h2', {}, t('yourTurn')),
-        element('p', {}, `${t('last', game.names[last.player], itemName(last.item))} ${t('intro')}`),
+        element('p', {}, `${t('last', game.names[last.player], itemName(last.item))} ${game.deal ? dealLine() : t('intro')}`),
         nameField(),
         button('main', t('take'), () => {
           const name = readName();
@@ -781,7 +932,7 @@
       statusLine.textContent = '';
       sheet(
         element('h2', {}, t('fell', game.names[last.player])),
-        element('p', {}, t('blame', itemName(last.item))),
+        element('p', {}, `${t('blame', itemName(last.item))} ${game.deal ? dealLine() : ''}`),
         element('div', { class: 'score' },
           element('span', {}, element('b', {}, String(game.turns.length - 1)), t('objects')),
           element('span', {}, element('b', {}, heightText(standingTop())), t('height'))),
@@ -820,7 +971,7 @@
     const top = Math.min(...poses.map(topOf));
     pen.fillStyle = '#f5b83d';
     pen.fillRect(0, 0, 1080, 1350);
-    const scale = Math.min(24, 850 / (12 - top));
+    const scale = Math.min(24, 810 / (12 - top));
     pen.setTransform(scale, 0, 0, scale, 540, 1240 - 12 * scale);
     drawScene(pen, poses);
     pen.setTransform(1, 0, 0, 1, 0, 0);
@@ -837,6 +988,14 @@
     pen.fillText(headline, 540, 150);
     pen.font = '600 44px Bricolage, sans-serif';
     pen.fillText(`${t('blame', itemName(last.item))} ${t('tower', game.turns.length - 1, heightText(standingTop()))}.`, 540, 225);
+    if (game.deal) {
+      let small = 38;
+      do {
+        pen.font = `600 ${small}px Bricolage, sans-serif`;
+        small -= 2;
+      } while (pen.measureText(dealLine()).width > 980);
+      pen.fillText(dealLine(), 540, 290);
+    }
     pen.font = '700 34px Bricolage, sans-serif';
     pen.fillText('juw12.github.io/wobblepass', 540, 1318);
     return card;
@@ -885,6 +1044,7 @@
     homeTimers.forEach(clearTimeout);
     held = null;
     solo = false;
+    cat = false;
     turning = 0;
     const hash = location.hash.slice(1);
     if (!hash) {
@@ -898,25 +1058,27 @@
     }
     game = incoming;
     const known = store.get(`g:${game.seed}`, {});
-    const newer = known.played > game.turns.length && decode(known.hash || '');
-    if (newer) {
-      game = newer;
-      me = known.me;
-      history.replaceState(null, '', `#${known.hash}`);
+    const done = known.done || {};
+    base = hash;
+    const taken = Boolean(done[hash]);
+    while (done[base] && done[base] !== base) base = done[base];
+    if (taken) {
+      game = decode(base) || incoming;
+      history.replaceState(null, '', `#${base}`);
     }
     if (game.over) {
       replay();
       return;
     }
     build(game);
-    if (newer) {
+    if (taken) {
       passOn('already', 'alreadyText');
-    } else if (known.pending) {
+    } else if (known.pending && known.from === hash) {
       // The page was closed in the middle of the drop: the same drop is played out.
       game.names = known.names;
       me = known.pending.player;
       fall(known.pending);
-    } else if (known.played === game.turns.length) {
+    } else if (Object.values(done).includes(hash)) {
       passOn('waiting', 'waitingText');
     } else {
       invited();
@@ -980,14 +1142,7 @@
     state: () => ({ game, phase, held, bodies: bodies.map(poseOf), view }),
     picture,
     wake: () => bodies.forEach(({ body }) => body.setAwake(true)),
-    dropNow(move) {
-      bodies.forEach(({ body }) => body.setAwake(true));
-      addBody(move, true);
-      let result = null;
-      onSettle = (dropped) => { result = { fallen: dropped, bodies: bodies.map(poseOf) }; };
-      while (!result) advance(0.1);
-      return result;
-    },
+    dropNow,
   };
 
   resize();

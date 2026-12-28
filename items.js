@@ -260,6 +260,136 @@
         ellipse(ctx, 0.2, 0.8, 2, 1.5, '#fff3d4', 0.35);
       },
     },
+    {
+      en: 'pizza box', id: 'kotak pizza', density: 0.7,
+      polys: [box(-10, -1.8, 20, 3.6)],
+      draw(ctx) {
+        rounded(ctx, -10, -1.8, 20, 3.6, 0.3, '#f8e6b8');
+        stroke(ctx, 'M-10 -.3H10', 0.35);
+        rounded(ctx, -2, -0.9, 4, 1.7, 0.4, '#d8432b', 0.3);
+      },
+    },
+    {
+      en: 'pineapple', id: 'nanas', density: 1, tricky: true,
+      polys: [oval(0, 3, 4.6, 5.6, 10), [[-3, -9], [3, -9], [1.8, -2], [-1.8, -2]]],
+      draw(ctx) {
+        pathFill(ctx, 'M-1.8 -1.6 C-3 -4 -5 -6 -3.6 -8.8 L-1.4 -6 L0 -9.6 L1.4 -6 L3.6 -8.8 C5 -6 3 -4 1.8 -1.6 Z', '#3f9a63');
+        ellipse(ctx, 0, 3, 4.6, 5.6, '#f2b430');
+        stroke(ctx, 'M-3.6 0L2 7.8M-1 -2L4.2 5M3.6 0L-2 7.8M1 -2L-4.2 5', 0.35, '#a9671c');
+      },
+    },
+    {
+      en: 'traffic cone', id: 'kerucut lalu lintas', density: 0.9, tricky: true,
+      polys: [box(-6.5, 5, 13, 2), [[-4.4, 5], [4.4, 5], [1.1, -8], [-1.1, -8]]],
+      draw(ctx) {
+        shape(ctx, [[-4.4, 5.4], [4.4, 5.4], [1.1, -8], [-1.1, -8]], '#ec6a2c');
+        shape(ctx, [[-3.1, 0.2], [3.1, 0.2], [2.2, -3.4], [-2.2, -3.4]], '#fff', 0.35);
+        rounded(ctx, -6.5, 5, 13, 2, 0.5, '#c9501b');
+      },
+    },
+    {
+      en: 'skateboard', id: 'skateboard', density: 0.9, tricky: true,
+      polys: [box(-9, -2, 18, 1.4), [[-11.6, -3.6], [-11, -4.2], [-8.6, -2], [-9, -0.6]], [[11.6, -3.6], [11, -4.2], [8.6, -2], [9, -0.6]], oval(-5.6, 1, 1.6, 1.6, 10), oval(5.6, 1, 1.6, 1.6, 10)],
+      draw(ctx) {
+        stroke(ctx, 'M-11 -3.6 L-8.4 -1.3 H8.4 L11 -3.6', 1.9);
+        stroke(ctx, 'M-11 -3.6 L-8.4 -1.3 H8.4 L11 -3.6', 1, '#d8432b');
+        [-5.6, 5.6].forEach((x) => {
+          ellipse(ctx, x, 1, 1.6, 1.6, '#fff3d4');
+          ellipse(ctx, x, 1, 0.45, 0.45, INK, 0);
+        });
+      },
+    },
+    {
+      en: 'radio', id: 'radio', density: 1,
+      polys: [box(-8.5, -4.6, 17, 10)],
+      draw(ctx) {
+        rounded(ctx, -8.5, -4.6, 17, 10, 1.3, '#2d8a78');
+        ellipse(ctx, -3.7, 0.7, 3.2, 3.2, '#fff3d4');
+        ellipse(ctx, -3.7, 0.7, 1.2, 1.2, INK, 0);
+        rounded(ctx, 1.2, -2.6, 5.6, 2.4, 0.3, '#fff3d4', 0.35);
+        stroke(ctx, 'M3.200 -2.500v2.200', 0.4, '#d8432b');
+        ellipse(ctx, 2.6, 2.7, 0.9, 0.9, '#ffd45e', 0.35);
+        ellipse(ctx, 5.6, 2.7, 0.9, 0.9, '#ffd45e', 0.35);
+      },
+    },
+    {
+      en: 'suitcase', id: 'koper', density: 0.9,
+      polys: [box(-9, -5, 18, 12), box(-2.8, -6.8, 5.6, 1.8)],
+      draw(ctx) {
+        stroke(ctx, 'M-2.2 -4.800V-6.200H2.200V-4.800', 1.3);
+        rounded(ctx, -9, -5, 18, 12, 1.2, '#b9713c');
+        ctx.fillStyle = '#7d4522';
+        ctx.fillRect(-6.6, -4.75, 1.7, 11.5);
+        ctx.fillRect(4.9, -4.75, 1.7, 11.5);
+        rounded(ctx, -1.6, -1, 3.2, 2, 0.3, '#ffd45e', 0.35);
+      },
+    },
+    {
+      en: 'banana', id: 'pisang', density: 1, tricky: true,
+      polys: [[[-9.6, -3], [-8, -3.6], [-3.6, 0], [-4.4, 3.2], [-7.6, 0.8]], [[-4.4, 3.2], [-3.6, 0], [3.6, 0], [4.4, 3.2], [0, 4.2]], [[9.6, -3], [8, -3.6], [3.6, 0], [4.4, 3.2], [7.6, 0.8]]],
+      draw(ctx) {
+        pathFill(ctx, 'M-9.8 -3 L-8 -3.8 C-4.6 1.4 4.6 1.4 8 -3.8 L9.8 -3 C7 6.6 -7 6.6 -9.8 -3 Z', '#ffd034');
+        stroke(ctx, 'M-7.6 -.4 C-4 3.400 4 3.400 7.600 -.4', 0.35, '#b98a14');
+        ellipse(ctx, -8.9, -3.4, 0.9, 0.5, INK, 0, -0.4);
+      },
+    },
+    {
+      en: 'burger', id: 'burger', density: 1,
+      polys: [[[-7, 0], [-6, -3.4], [-3, -5.2], [3, -5.2], [6, -3.4], [7, 0], [7, 4.2], [6, 5], [-6, 5], [-7, 4.2]]],
+      draw(ctx) {
+        rounded(ctx, -6.6, 1.8, 13.2, 3.2, [0.4, 0.4, 1.4, 1.4], '#dc9440');
+        rounded(ctx, -7, 0.1, 14, 2.3, 1, '#6e3520');
+        stroke(ctx, 'M-6.800 0 q1.700 1.700 3.400 0 t3.400 0 t3.400 0 t3.400 0', 1, '#5aa845');
+        pathFill(ctx, 'M-7 -.4 C-7 -7 7 -7 7 -.4 Z', '#e5a04b');
+        [[-3, -3], [0, -4], [3, -3], [1.4, -2]].forEach(([x, y]) => ellipse(ctx, x, y, 0.5, 0.3, '#fff3d4', 0));
+      },
+    },
+    {
+      en: 'present', id: 'kado', density: 0.9,
+      polys: [box(-5.6, -4, 11.2, 10), [[-2.6, -6.4], [2.6, -6.4], [1.4, -4], [-1.4, -4]]],
+      draw(ctx) {
+        ellipse(ctx, -1.7, -5.2, 1.7, 1, '#d8432b', 0.45, 0.5);
+        ellipse(ctx, 1.7, -5.2, 1.7, 1, '#d8432b', 0.45, -0.5);
+        rounded(ctx, -5.6, -4, 11.2, 10, 0.4, '#cfe4e4');
+        ctx.fillStyle = '#d8432b';
+        ctx.fillRect(-1, -3.75, 2, 9.5);
+        ctx.fillRect(-5.35, 0, 10.7, 2);
+      },
+    },
+    {
+      en: 'flip-flop', id: 'sandal jepit', density: 0.8,
+      polys: [box(-9.5, 0.4, 19, 2.2), [[-5, 0.4], [-2, -2.6], [1, -2.6], [5, 0.4]]],
+      draw(ctx) {
+        stroke(ctx, 'M-5 .6 C-2 -3.600 1 -3.600 5 .6', 1.6);
+        stroke(ctx, 'M-5 .6 C-2 -3.600 1 -3.600 5 .6', 0.8, '#d8432b');
+        rounded(ctx, -9.5, 0.4, 19, 2.2, 1, '#2f8fa3');
+        stroke(ctx, 'M-8.600 1.200H8.600', 0.45, '#fff3d4');
+      },
+    },
+    {
+      en: 'doughnut', id: 'donat', density: 1, tricky: true,
+      polys: [oval(0, 0, 5.4, 5.4)],
+      draw(ctx) {
+        ellipse(ctx, 0, 0, 5.4, 5.4, '#dc9440');
+        ellipse(ctx, 0, 0, 4.4, 4.4, '#f08a7a', 0);
+        ellipse(ctx, 0, 0, 1.7, 1.7, '#f5b83d');
+        [[-3, -1], [-1, -3], [2, -2.400], [3, 0.800], [0.600, 3], [-2.400, 2]].forEach(([x, y], index) =>
+          ellipse(ctx, x, y, 0.65, 0.25, index % 2 ? '#fff' : '#1f6b5c', 0, index));
+      },
+    },
+    {
+      en: 'camera', id: 'kamera', density: 1.1,
+      polys: [box(-7, -3.4, 14, 8.6), box(-3, -5.2, 6, 1.8)],
+      draw(ctx) {
+        rounded(ctx, -3, -5.2, 6, 2.6, 0.5, '#4a5a59');
+        rounded(ctx, -7, -3.4, 14, 8.6, 0.9, '#4a5a59');
+        ctx.fillStyle = '#c47a48';
+        ctx.fillRect(-6.75, -0.6, 13.5, 4);
+        ellipse(ctx, 0, 0.9, 3.2, 3.2, '#fff3d4');
+        ellipse(ctx, 0, 0.9, 1.9, 1.9, '#2f6f8f', 0.4);
+        ellipse(ctx, 5, -2, 0.6, 0.6, '#d8432b', 0.3);
+      },
+    },
   ];
 
   window.WobblepassItems = ITEMS;

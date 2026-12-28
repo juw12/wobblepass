@@ -47,3 +47,10 @@ li+li{margin-top:6px}
 .small{font-size:14px}
 @media(min-width:900px){#panel{left:auto;right:5vw;bottom:50%;transform:translateY(50%);width:400px;padding:0}#status{font-size:23px;right:calc(400px + 5vw)}}
 @media(max-height:620px) and (max-width:899px){.sheet{padding:13px}.picks canvas{height:64px}}
+.wide{width:100%;margin-top:8px}
+.deals{display:grid;gap:8px;margin-top:12px}
+.deals .plain{background:#fff}
+.own{display:flex;gap:8px;margin-top:5px}
+.own input{margin:0;flex:1;min-width:0}
+.own .plain{flex:none}
+@media(max-height:620px) and (max-width:899px){.sheet h1{font-size:25px}.sheet p{font-size:15px;margin-top:5px}.sheet label{margin-top:8px}.main{min-height:48px;margin-top:9px}.sheet{max-height:76vh}.sheet .link{margin-top:2px}}

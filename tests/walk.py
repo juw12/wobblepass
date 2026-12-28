@@ -36,7 +36,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     a, c = phone(b), phone(b, "id-ID", 360, 740)
     a.goto(BASE); a.click("text=Start a tower"); ok("empty name does not start", state(a)["phase"] == "home")
-    a.fill("#name", "Juwen"); a.click("text=Start a tower"); drop(a); link = a.url
+    a.fill("#name", "Juwen"); a.click("text=Start a tower"); a.wait_for_timeout(150); a.screenshot(path="12deal.png"); a.click("text=buys the coffee"); drop(a); link = a.url
     a.reload(); a.wait_for_timeout(400); ok("reload shows waiting, no second go", "Waiting" in a.inner_text("#panel"))
     c.goto(link); c.wait_for_timeout(500); c.screenshot(path="5invite.png")
     ok("friend sees Indonesian invitation", "Giliran kamu" in c.inner_text("#panel") and "Juwen" in c.inner_text("#panel"))
@@ -73,18 +73,38 @@ with sync_playwright() as p:
         if not v.locator(".picks").count(): break
         drop(v, 17)
     ok("practice ends with a record", "Rekor" in v.inner_text("#panel"))
-    w = phone(b); w.goto(BASE); w.fill("#name","Andi"); w.click("text=Start a tower"); drop(w)
+    w = phone(b); w.goto(BASE); w.fill("#name","Andi"); w.click("text=Start a tower"); w.click("text=Nothing, just play"); drop(w)
     href = w.get_attribute("a[href*=wa]", "href"); ok("WhatsApp text has the link", "%23A" in href)
     w.click("text=Next player on this phone"); w.fill("#name", "Budi"); w.click("text=Take my turn"); drop(w)
     ok("two players on one phone", state(w)["game"]["names"] == ["Andi","Budi"])
     w.click("text=Next player on this phone"); w.wait_for_timeout(200); w.screenshot(path="9who.png")
     w.click(".chips button"); w.click("#help"); w.screenshot(path="10help.png"); w.click("text=Got it"); ok("help returns to the turn", w.locator(".picks").count() == 1)
     d = b.new_context(viewport={"width":1366,"height":768}).new_page(); d.goto(BASE); d.wait_for_timeout(4500); d.screenshot(path="wide1.png")
-    d.fill("#name","Juwen"); d.keyboard.press("Enter"); d.click(".picks button >> nth=1"); d.keyboard.press("ArrowRight"); d.keyboard.press("ArrowUp"); d.wait_for_timeout(300)
+    d.fill("#name","Juwen"); d.keyboard.press("Enter"); d.fill("#deal","does the dishes"); d.keyboard.press("Enter"); d.click(".picks button >> nth=1"); d.keyboard.press("ArrowRight"); d.keyboard.press("ArrowUp"); d.wait_for_timeout(300)
     h = state(d)["held"]; ok("keyboard moves and turns", h["x"] > 0 and h["a"] < 0); d.screenshot(path="wide2.png")
     d.locator("#stage").hover(position={"x":300,"y":300}); d.evaluate("document.activeElement.blur()"); d.keyboard.press(" "); d.wait_for_selector(".sheet", timeout=15000); ok("space drops", True)
     s = phone(b, "id-ID", 320, 568); s.goto(BASE); s.wait_for_timeout(3500); s.screenshot(path="11small.png")
     ok("no sideways scroll", s.evaluate("document.documentElement.scrollWidth") <= 320)
+    # the cat: in a link game, and a friend's late answer still opens
+    m, f = phone(b), phone(b); m.goto(BASE); m.fill("#name","Rio"); m.click("text=Start a tower"); m.click("text=sends a voice note"); drop(m); sent = m.url
+    m.reload(); m.wait_for_timeout(400); ok("reminder text", "still%20waiting" in m.get_attribute("a[href*=wa]", "href") and "voice%20note" in m.get_attribute("a[href*=wa]", "href")); m.screenshot(path="13wait.png")
+    m.click("text=Let Mochi play"); m.wait_for_selector(".sheet", timeout=25000); m.wait_for_timeout(200); m.screenshot(path="14cat.png")
+    g = state(m)["game"]; ok("Mochi took a turn", g["names"] == ["Rio","Mochi"] and len(g["turns"]) == 2)
+    f.goto(sent); f.fill("#name","Tia"); f.wait_for_timeout(300); ok("friend sees the deal", "voice note" in f.inner_text("#panel")); f.click("text=Take my turn"); drop(f); answer = f.url
+    if not state(f)["game"]["over"]:
+        m.goto("about:blank"); m.goto(answer); m.wait_for_timeout(400); ok("late answer of a friend opens as my turn", "Your turn" in m.inner_text("#panel") and "Tia" in m.inner_text("#panel"))
+    m.goto("about:blank"); m.goto(sent); m.wait_for_timeout(400); ok("my old link shows the newer tower", not m.locator("text=Take my turn >> visible=true").count() or state(m)["game"]["names"][-1] == "Mochi")
+    k = phone(b); k.goto(BASE); k.click("text=Play Mochi the cat"); rounds = 0
+    while rounds < 25:
+        rounds += 1
+        k.wait_for_selector(".sheet, .picks", timeout=40000)
+        if k.locator(".sheet").count(): break
+        drop_cm, pick = safe(k)
+        k.click(f".picks button >> nth={pick}"); k.wait_for_timeout(200)
+        if drop_cm: drag(k, drop_cm if rounds < 9 else 17)
+        k.click(".controls .main"); k.wait_for_timeout(700)
+    ok("a game against Mochi ends (%d rounds)" % rounds, "Mochi" in k.inner_text(".sheet h2")); k.screenshot(path="15catend.png")
+    old = phone(b); old.goto(BASE + "#AT_8zfQJAAEFSnV3ZW4BAgAAAP39AACj"); old.wait_for_timeout(400); ok("links from before still open", "Juwen" in old.inner_text("#panel"))
     # share picture and icons
     o = b.new_page(viewport={"width":1200,"height":630}); o.goto(BASE); o.wait_for_timeout(4200)
     o.evaluate("""() => { document.querySelector('.tools').remove(); document.querySelector('#panel').innerHTML = '<div style="font:800 68px/0.98 Bricolage;letter-spacing:-.045em">Pass the tower. Don\\'t drop it.</div>'; }"""); o.wait_for_timeout(300); o.screenshot(path=r"og.png")
