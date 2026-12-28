@@ -4,7 +4,7 @@ A tower you pass around a group chat. Put one object on top, send the link, and 
 
 **Play:** https://juw12.github.io/wobblepass/ (English and Bahasa Indonesia, any phone or computer, no account)
 
-![Wobblepass](og.png)
+![Nine objects high, and Mia knocks it over](docs/5-over.png)
 
 - You choose one of two objects. The other one goes to the next player.
 - The whole tower travels inside the link, so there is no server and nothing to sign up for.

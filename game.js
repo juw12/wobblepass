@@ -12,6 +12,7 @@
   const FLOOR = 17;
   const STEP = 1 / 120;
   const SITE = 'https://juw12.github.io/wobblepass/';
+  const LOCAL = ['127.0.0.1', 'localhost'].includes(location.hostname);
   const COUNTER = 'https://github.com/juw12/wobblepass/releases/download/counters/';
 
   const $ = (selector) => document.querySelector(selector);
@@ -284,7 +285,7 @@
 
   function advance(seconds) {
     const step = thinking ? 1 / 60 : STEP; // coarser when the cat only imagines a move
-    const patience = thinking ? 2.5 : 9;
+    const patience = thinking ? 3 : 7;
     for (let time = 0; time < seconds; time += step) {
       if (gentle && !fallen) {
         // Set down like by a hand, not thrown from the top of the tower.
@@ -302,7 +303,7 @@
       const calm = bodies.every(({ body }) => !body.isAwake()
         || (body.getLinearVelocity().length() < 0.03 && Math.abs(body.getAngularVelocity()) < 0.05));
       quiet = calm ? quiet + step : 0;
-      const done = fallen ? (quiet > 0.4 || simTime > 3.5) : (quiet > (thinking ? 0.25 : 0.7) || simTime > patience);
+      const done = fallen ? (quiet > 0.4 || simTime > 3.5) : (quiet > (thinking ? 0.3 : 0.7) || simTime > patience);
       if (done) {
         const finish = onSettle;
         onSettle = null;
@@ -438,7 +439,7 @@
   let before = 0;
   let turning = 0;
   function loop(now) {
-    const seconds = Math.min(0.05, (now - before) / 1000 || 0);
+    const seconds = Math.min(0.12, (now - before) / 1000 || 0);
     before = now;
     if (held && turning) held.a = wrap(held.a + turning * seconds * 1.9);
     if (phase === 'drop' || phase === 'home') advance(seconds);
@@ -670,6 +671,7 @@
     pair.forEach((item, index) => plans.push({ item, x: summit, a: 0, other: pair[1 - index] }));
     let best = null;
     let began = 0;
+    let tried = 0;
     const think = () => {
       if (game !== mine || phase !== 'think') return;
       thinking = true;
@@ -679,14 +681,22 @@
         const plan = plans.pop();
         build(game);
         const result = dropNow({ ...plan, player: me, y: towerTop() - GAP - bottomExtent(plan.item, plan.a) });
-        const top = result.fallen ? -1000 : towerTop() + Math.random() * 4;
+        // Low is good, a tower that shifted or is still moving is not.
+        const shift = Math.max(0, ...poses.map((pose, index) => Math.hypot(
+          result.bodies[index].x - pose.x, result.bodies[index].y - pose.y,
+        )));
+        const tilt = Math.abs(Math.sin(2 * (result.bodies.at(-1).a - plan.a)));
+        const slid = Math.abs(result.bodies.at(-1).x - plan.x);
+        tried += 1;
+        const top = result.fallen ? -1000
+          : towerTop() - shift * 6 - tilt * 25 - slid * 3 - (quiet > 0.3 ? 0 : 60) + Math.random() * 3;
         if (!best || top > best.top) best = { ...plan, top };
       }
       build(game);
       view.ready = true;
       thinking = false;
       const spent = performance.now() - began;
-      if (plans.length && spent < (best.top > -1000 ? 1500 : 4000)) {
+      if (plans.length && spent < (best.top > -1000 && tried >= 8 ? 1500 : 4000)) {
         setTimeout(think, 0);
         return;
       }
@@ -815,7 +825,7 @@
   }
 
   const standingTop = () => Math.min(0, ...game.turns.slice(0, game.over ? -1 : undefined).map(topOf));
-  const linkOf = () => `${location.hostname.endsWith('github.io') ? SITE : location.origin + location.pathname}#${encode(game)}`;
+  const linkOf = () => `${LOCAL ? location.origin + location.pathname : SITE}#${encode(game)}`;
 
   // A ready-made deal travels as a number, so everyone reads it in their own language.
   const dealLine = () => t('deal', t('deals')[/^#\d$/.test(game.deal) ? Number(game.deal[1]) : -1] || game.deal);
@@ -854,7 +864,15 @@
       await navigator.clipboard.writeText(text);
       target.textContent = t('copied');
     } catch {
-      window.prompt(t('copy'), text);
+      // Inside a frame the clipboard can be closed: the old way still works there.
+      const area = element('textarea', { readonly: true, style: 'position:fixed;opacity:0' });
+      area.value = text;
+      document.body.append(area);
+      area.select();
+      const copied = document.execCommand('copy');
+      area.remove();
+      if (copied) target.textContent = t('copied');
+      else window.prompt(t('copy'), text);
     }
   }
 
@@ -1034,7 +1052,7 @@
   /* ---------- counting: three numbers, no person ---------- */
 
   function count(name) {
-    if (!location.hostname.endsWith('github.io') || navigator.doNotTrack === '1' || navigator.globalPrivacyControl) return;
+    if (LOCAL || navigator.doNotTrack === '1' || navigator.globalPrivacyControl) return;
     fetch(`${COUNTER}${name}.txt`, { mode: 'no-cors', cache: 'no-store' }).catch(() => {});
   }
 
@@ -1149,5 +1167,5 @@
   drawTools();
   open();
   requestAnimationFrame(loop);
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+  if ('serviceWorker' in navigator && location.hostname.endsWith('github.io')) navigator.serviceWorker.register('sw.js');
 })();

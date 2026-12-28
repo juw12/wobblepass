@@ -1,0 +1,35 @@
+name: Does it spread?
+# Opens one issue on 11 January 2027 with the counters and what they mean.
+on:
+  schedule:
+    - cron: "0 2 11 1 *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  verdict:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - run: |
+          count() { gh api "repos/$REPO/releases/tags/counters" -q ".assets[] | select(.name == \"$1.txt\") | .download_count"; }
+          started=$(( $(count started) - BASE_STARTED )); joined=$(( $(count joined) - BASE_JOINED )); finished=$(( $(count finished) - BASE_FINISHED ))
+          rate=$(awk -v j="$joined" -v s="$started" 'BEGIN { printf "%.2f", s > 0 ? j / s : 0 }')
+          if [ "$started" -lt 50 ]; then verdict="Too few towers to judge. Nobody has really seen the game yet."
+          elif awk -v r="$rate" 'BEGIN { exit !(r > 1) }'; then verdict="It spreads. Add paid object packs."
+          elif awk -v r="$rate" 'BEGIN { exit !(r < 0.5) }'; then verdict="It does not spread. Change the game or stop."
+          else verdict="In between. Improve the invitation and look again in two weeks."; fi
+          line="Towers started $started, friends joined $joined ($rate per tower), finished $finished."
+          echo "$line $verdict" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "${{ github.event_name }}" = schedule ]; then gh issue create -R "$REPO" --title "Wobblepass: does it spread?" --body "$line
+
+          **$verdict**
+
+          Test plays from before 28 December 2026 are taken off."; fi
+        env:
+          BASE_STARTED: 6
+          BASE_JOINED: 2
+          BASE_FINISHED: 1
